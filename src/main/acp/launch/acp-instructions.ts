@@ -234,6 +234,12 @@ export const deliverClineInstructions = givenEachStart(async ({ text, cwd }) => 
   return {}
 })
 
+// Freehand reads AGENTS.md in trusted folders once at session start (first message context block).
+export const deliverFreehandInstructions = keptWithSession(async ({ text, cwd }) => {
+  await writeFolderContextFile(cwd, 'AGENTS.md', 'Freehand', text)
+  return {}
+})
+
 // Devin reads the folder's AGENTS.local.md as an always-on rule at `session/new` and keeps it with
 // the session, so a reopened chat keeps the text it began with (checked live on 3000.14.30821).
 export const deliverDevinInstructions = keptWithSession(async ({ text, cwd }) => {

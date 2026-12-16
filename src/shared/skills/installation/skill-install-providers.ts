@@ -282,6 +282,13 @@ export const SKILL_INSTALL_PROVIDERS = Object.freeze([
     displayName: 'Reasonix',
     globalSegments: null,
     workspaceSegments: null
+  },
+  {
+    id: 'freehand',
+    displayName: 'Freehand',
+    globalSegments: ['.freehand', 'skills'],
+    workspaceSegments: null,
+    homeEnv: 'FREEHAND_HOME'
   }
 ] satisfies SkillInstallProviderEntry[])
 
