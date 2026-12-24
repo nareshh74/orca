@@ -161,6 +161,7 @@ describe('FREEHAND_LAUNCH_SPEC', () => {
       provider: 'freehand',
       providerSessionId: 'sess-1',
       wslDistro: null,
+      leaseNeverAcquired: false,
       ownerObservation: {
         claimStatus: 'released',
         handoffStage: null,
