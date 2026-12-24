@@ -47,7 +47,13 @@ async function bundle(entry, outfile, extra = {}) {
     copyFileSync(join(outDir, outfile), join(cwd, outfile))
     const { error, signal, stderr } = spawnSync(process.execPath, [outfile], {
       cwd,
-      env: { HOME: cwd, USERPROFILE: cwd },
+      env: {
+        HOME: cwd,
+        USERPROFILE: cwd,
+        ...(process.platform === 'win32' && process.env.SystemRoot
+          ? { SystemRoot: process.env.SystemRoot }
+          : {})
+      },
       encoding: 'utf8',
       windowsHide: true,
       timeout: 10_000
