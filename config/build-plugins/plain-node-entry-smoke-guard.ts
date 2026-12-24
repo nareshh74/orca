@@ -179,7 +179,7 @@ export async function smokeLoadCliEntriesPreserveEnv(
   }
   // Forking each probe from the memory-heavy bundler serializes seconds of process startup on Linux.
   const pool = fileURLToPath(new URL('./cli-entry-env-smoke-pool.mts', import.meta.url))
-  const concurrency = Math.min(12, availableParallelism())
+  const concurrency = Math.min(process.platform === 'win32' ? 4 : 12, availableParallelism())
   const invocationNames = entryNames.filter((name) => Object.hasOwn(CLI_INVOCATIONS, name))
   const request: CliSmokeRequest = {
     outputDir,
