@@ -144,7 +144,8 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
     agent: 'freehand',
     loginCommand: ['freehand', 'login'],
     remoteLoginCommand: ['freehand', 'login', '--no-browser'],
-    installCommand: 'curl -LsSf https://raw.githubusercontent.com/microsoft/FreeHand/main/install.sh | sh'
+    installCommand:
+      'curl -LsSf https://raw.githubusercontent.com/microsoft/FreeHand/main/install.sh | sh'
   },
   // An `agy` login signs in only chats on agy's own home (`system`); Orca's homes keep their own.
   {
