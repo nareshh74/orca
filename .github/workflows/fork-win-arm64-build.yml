@@ -1,0 +1,110 @@
+name: Fork Windows ARM64 Build
+
+# Standalone fork-only workflow: builds an unsigned Windows ARM64 installer on
+# GitHub-hosted windows-11-arm and uploads it as a downloadable artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag, or SHA to build (default: workflow ref)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-win-arm64-build-${{ inputs.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-win-arm64:
+    if: github.repository == 'nareshh74/orca'
+    runs-on: windows-11-arm
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - name: Ensure Rust toolchain for Windows native helpers
+        shell: bash
+        run: |
+          if ! command -v cargo >/dev/null 2>&1; then
+            rustup toolchain install stable --profile minimal
+            rustup default stable
+          fi
+          cargo --version
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install dependencies (Windows ARM64)
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 15
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build internal packages
+        shell: bash
+        run: |
+          if [ -d node_modules/bun ]; then
+            pnpm rebuild bun
+          fi
+          pnpm run --if-present build:packages
+
+      - name: Prepare Windows Electron native runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install mobile dependencies
+        uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Build app bundle
+        run: pnpm run build:release
+
+      - name: Package Windows ARM64 installer (unsigned)
+        shell: pwsh
+        env:
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path 'dist') {
+            Remove-Item 'dist' -Recurse -Force
+          }
+          node config/scripts/build-windows-arm64.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem 'dist' | Format-Table Name, Length -AutoSize
+
+      - name: Upload Windows ARM64 installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-windows-arm64-setup
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest*.yml
+          retention-days: 7
+          if-no-files-found: error
